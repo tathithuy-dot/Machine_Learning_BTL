@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block content %}<h1>Vẽ chữ số</h1><canvas id="pad" width="280" height="280"></canvas><p><button id="clear">Xóa</button><button id="go">Dự đoán</button></p><p>Ảnh sau crop, resize và căn giữa vào khung 8×8 (pixel 0–16):</p><canvas id="small" width="8" height="8" style="width:120px;image-rendering:pixelated"></canvas><pre id="out"></pre><script>
+const c=document.querySelector('#pad'), ctx=c.getContext('2d'), s=document.querySelector('#small'), sc=s.getContext('2d'), out=document.querySelector('#out');let down=false,prev;
+function reset(){ctx.fillStyle='black';ctx.fillRect(0,0,c.width,c.height);sc.fillStyle='black';sc.fillRect(0,0,s.width,s.height);out.textContent='';down=false}reset();
+function pos(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);prev=pos(e);ctx.fillStyle='white';ctx.beginPath();ctx.arc(...prev,10,0,Math.PI*2);ctx.fill()};c.onpointermove=e=>{if(!down)return;let p=pos(e);ctx.strokeStyle='white';ctx.lineWidth=20;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...prev);ctx.lineTo(...p);ctx.stroke();prev=p};c.onpointerup=c.onpointercancel=()=>down=false;document.querySelector('#clear').onclick=reset;
+function prepareDigit(){
+ const image=ctx.getImageData(0,0,c.width,c.height), data=image.data;let left=c.width,top=c.height,right=-1,bottom=-1;
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){let i=(y*c.width+x)*4;if(data[i]>0||data[i+1]>0||data[i+2]>0){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y)}}
+ sc.fillStyle='black';sc.fillRect(0,0,s.width,s.height);
+ if(right<left||bottom<top)return false;
+ const width=right-left+1,height=bottom-top+1,scale=Math.min(s.width/width,s.height/height),drawWidth=width*scale,drawHeight=height*scale;
+ sc.drawImage(c,left,top,width,height,(s.width-drawWidth)/2,(s.height-drawHeight)/2,drawWidth,drawHeight);
+ return true;
+}
+document.querySelector('#go').onclick=async()=>{if(!prepareDigit()){out.textContent='Hãy vẽ trước.';return}let rgba=sc.getImageData(0,0,s.width,s.height).data;let pixels=Array.from({length:64},(_,i)=>Math.round(rgba[i*4]*16/255));try{let r=await fetch('/api/digit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pixels})});let d=await r.json();if(!r.ok)throw Error(d.error);out.textContent='Dự đoán: '+d.digit+'\n'+d.probabilities.map((p,i)=>i+': '+(100*p).toFixed(1)+'%').join('\n')}catch(e){out.textContent=e.message}};
+</script>{% endblock %}

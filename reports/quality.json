@@ -1,0 +1,21 @@
+{
+  "missing": 0,
+  "duplicates": 0,
+  "class_counts": [
+    106,
+    109,
+    107,
+    109,
+    109,
+    109,
+    109,
+    107,
+    104,
+    108
+  ],
+  "min": 0.0,
+  "max": 16.0,
+  "sha256": "127bf61ecec3c27db4c32b3e7683c9f24efde4daf611a826eb1d5d0b859374b5",
+  "sklearn": "1.5.2",
+  "seed": 42
+}

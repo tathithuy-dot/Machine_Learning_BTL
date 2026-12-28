@@ -1,0 +1,470 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - Digits MLP{% endblock %}
+
+{% block content %}
+<style>
+  /* CSS tối ưu độ thoáng và tương phản (có thể chuyển vào file .css chính) */
+  .dashboard {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    color: #111827;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .dashboard-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+  }
+  .dashboard-heading h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0.25rem 0;
+    color: #0f172a;
+  }
+  .dashboard-heading p {
+    margin: 0;
+    color: #4b5563;
+    font-size: 0.95rem;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.85rem;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .status-pill span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .kpi-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  }
+  .kpi-card.featured {
+    border-color: #86efac;
+    background: #f0fdf4;
+    color: #166534;
+  }
+  .kpi-card.featured .kpi-icon {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .kpi-card.featured .kpi-label {
+    color: #166534;
+  }
+  .kpi-card.featured small {
+    color: #15803d;
+  }
+  .kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+    background: #111827;
+    color: #fff;
+  }
+  .kpi-icon.violet { background: #ede9fe; color: #5b21b6; }
+  .kpi-icon.amber { background: #fef3c7; color: #92400e; }
+  .kpi-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #4b5563;
+  }
+  .kpi-card strong {
+    display: block;
+    font-size: 1.85rem;
+    line-height: 1.2;
+    margin: 0.25rem 0;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-card small {
+    font-size: 0.82rem;
+    color: #6b7280;
+  }
+  .kpi-delta-pos { color: #059669 !important; font-weight: 600; }
+  .kpi-delta-neg { color: #dc2626 !important; font-weight: 600; }
+
+  /* Content Grid */
+  .content-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .panel {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  }
+  .comparison-panel { grid-column: span 7; }
+  .model-panel { grid-column: span 5; }
+  .chart-panel { grid-column: span 6; }
+
+  @media (max-width: 900px) {
+    .comparison-panel, .model-panel, .chart-panel { grid-column: span 12; }
+  }
+
+  .panel-kicker {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+    margin-bottom: 0.15rem;
+  }
+  .panel-heading h2 {
+    margin: 0 0 1.25rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  /* Comparison bars (tách riêng 2 thanh để dễ so sánh) */
+  .comparison-panel {
+    background: linear-gradient(145deg, #ffffff 0%, #f7f7ff 100%);
+    border-top: 4px solid #6366f1;
+  }
+  .benchmark-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    margin-top: 1rem;
+    color: #4b5563;
+    font-size: 0.8rem;
+  }
+  .benchmark-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .benchmark-legend i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+  }
+  .benchmark-legend .mlp-key { background: #6366f1; }
+  .benchmark-legend .baseline-key { background: #f59e0b; }
+  .metric-group { margin-bottom: 1.25rem; }
+  .metric-group:last-of-type { margin-bottom: 0.75rem; }
+  .metric-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #1f2937;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 78px 1fr 68px;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.85rem;
+  }
+  .bar-row span { color: #4b5563; }
+  .bar-row strong { text-align: right; font-variant-numeric: tabular-nums; color: #0f172a; }
+  .bar-track {
+    height: 10px;
+    background: #f3f4f6;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar { width: var(--w); height: 100%; border-radius: 999px; }
+  .bar.mlp { background: #6366f1; }
+  .bar.baseline { background: #f59e0b; }
+  .benchmark-value.mlp-value { color: #4f46e5; }
+  .benchmark-value.baseline-value { color: #b45309; }
+
+  /* Model details */
+  .model-details {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .model-details div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px dashed #e5e7eb;
+    font-size: 0.92rem;
+  }
+  .model-details div:last-child { border-bottom: none; padding-bottom: 0; }
+  .model-details dt { color: #4b5563; }
+  .model-details dd { margin: 0; font-weight: 600; color: #0f172a; }
+
+  /* Charts */
+  .chart-panel img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    border: 1px solid #f3f4f6;
+  }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    background: #f9fafb;
+    color: #4b5563;
+    font-weight: 600;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  td {
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid #f3f4f6;
+    color: #1f2937;
+  }
+  tbody tr:hover { background: #f9fafb; }
+  .digit-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #111827;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .score-chip {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .metric-score {
+    display: inline-block;
+    min-width: 5.2rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .score-high { background: #dcfce7; color: #166534; }
+  .score-medium { background: #fef3c7; color: #92400e; }
+  .score-low { background: #fee2e2; color: #991b1b; }
+  .num-col { text-align: right; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    background: #ffffff;
+    border: 1px dashed #d1d5db;
+    border-radius: 12px;
+  }
+  .empty-state code {
+    background: #f3f4f6;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+</style>
+
+<section class="dashboard">
+  <div class="dashboard-heading">
+    <div>
+      <span class="eyebrow">MODEL OVERVIEW</span>
+      <h1>Hiệu quả mô hình</h1>
+      <p>Đánh giá cuối trên tập test độc lập — 360 mẫu Digits 8×8.</p>
+    </div>
+    <span class="status-pill"><span></span> Mô hình đã huấn luyện</span>
+  </div>
+
+  {% if scores %}
+  {% set mlp = scores.get('mlp', {}) %}
+  {% set baseline = scores.get('baseline', {}) %}
+  {% set acc_diff = (mlp.accuracy - baseline.accuracy) * 100 %}
+
+  <div class="kpi-grid">
+    <article class="kpi-card featured">
+      <div class="kpi-icon">◎</div>
+      <div>
+        <span class="kpi-label">Accuracy</span>
+        <strong>{{ "%.2f"|format(mlp.accuracy * 100) }}%</strong>
+        <small class="{{ 'kpi-delta-pos' if acc_diff >= 0 else 'kpi-delta-neg' }}">
+          {{ "+" if acc_diff >= 0 else "" }}{{ "%.2f"|format(acc_diff) }}% so với Logistic
+        </small>
+      </div>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-icon violet">F1</div>
+      <div>
+        <span class="kpi-label">Macro F1</span>
+        <strong>{{ "%.4f"|format(mlp.macro_f1) }}</strong>
+        <small>Trung bình trên 10 lớp (0–9)</small>
+      </div>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-icon amber">↓</div>
+      <div>
+        <span class="kpi-label">Log loss</span>
+        <strong>{{ "%.4f"|format(mlp.log_loss) }}</strong>
+        <small>Càng thấp càng tốt</small>
+      </div>
+    </article>
+  </div>
+
+  <div class="content-grid">
+    <article class="panel comparison-panel">
+      <div class="panel-heading">
+        <span class="panel-kicker">SO SÁNH TRỰC QUAN</span>
+        <h2>Test benchmark</h2>
+      </div>
+
+      <div class="metric-group">
+        <div class="metric-title">Accuracy</div>
+        <div class="bar-row">
+          <span>MLP</span>
+          <div class="bar-track"><div class="bar mlp" style="--w: {{ '%.2f'|format(mlp.accuracy * 100) }}%"></div></div>
+          <strong class="benchmark-value mlp-value">{{ "%.2f"|format(mlp.accuracy * 100) }}%</strong>
+        </div>
+        <div class="bar-row">
+          <span>Logistic</span>
+          <div class="bar-track"><div class="bar baseline" style="--w: {{ '%.2f'|format(baseline.accuracy * 100) }}%"></div></div>
+          <strong class="benchmark-value baseline-value">{{ "%.2f"|format(baseline.accuracy * 100) }}%</strong>
+        </div>
+      </div>
+
+      <div class="metric-group">
+        <div class="metric-title">Macro F1</div>
+        <div class="bar-row">
+          <span>MLP</span>
+          <div class="bar-track"><div class="bar mlp" style="--w: {{ '%.2f'|format(mlp.macro_f1 * 100) }}%"></div></div>
+          <strong class="benchmark-value mlp-value">{{ "%.4f"|format(mlp.macro_f1) }}</strong>
+        </div>
+        <div class="bar-row">
+          <span>Logistic</span>
+          <div class="bar-track"><div class="bar baseline" style="--w: {{ '%.2f'|format(baseline.macro_f1 * 100) }}%"></div></div>
+          <strong class="benchmark-value baseline-value">{{ "%.4f"|format(baseline.macro_f1) }}</strong>
+        </div>
+      </div>
+      <div class="benchmark-legend" aria-label="Chú giải benchmark">
+        <span><i class="mlp-key"></i>MLP</span>
+        <span><i class="baseline-key"></i>Logistic</span>
+      </div>
+    </article>
+
+    <article class="panel model-panel">
+      <div class="panel-heading">
+        <span class="panel-kicker">CẤU HÌNH</span>
+        <h2>Mô hình đang chạy</h2>
+      </div>
+      <dl class="model-details">
+        <div><dt>Kiến trúc</dt><dd>MLP · 64 neuron</dd></div>
+        <div><dt>Activation</dt><dd>ReLU</dd></div>
+        <div><dt>Alpha (L2)</dt><dd>{{ config.alpha if config else '—' }}</dd></div>
+        <div><dt>Early stopping</dt><dd>{{ 'Có' if config and config.early else 'Không' }}</dd></div>
+      </dl>
+    </article>
+
+    <article class="panel chart-panel">
+      <div class="panel-heading">
+        <span class="panel-kicker">PHÂN TÍCH</span>
+        <h2>Ma trận nhầm lẫn</h2>
+      </div>
+      <img src="/figures/confusion.png" alt="Ma trận nhầm lẫn của mô hình MLP">
+    </article>
+
+    <article class="panel chart-panel">
+      <div class="panel-heading">
+        <span class="panel-kicker">HỌC TẬP</span>
+        <h2>Đường cong loss</h2>
+      </div>
+      <img src="/figures/loss.png" alt="Đường cong loss của mô hình MLP">
+    </article>
+  </div>
+
+  <article class="panel table-panel">
+    <div class="panel-heading">
+      <span class="panel-kicker">CHI TIẾT</span>
+      <h2>Hiệu suất theo từng chữ số</h2>
+    </div>
+    {% if per_digit %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Chữ số</th>
+            <th class="num-col">Precision</th>
+            <th class="num-col">Recall</th>
+            <th class="num-col">F1-score</th>
+            <th class="num-col">Support</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in per_digit %}
+          <tr>
+            <td><span class="digit-badge">{{ row.digit | int }}</span></td>
+            <td class="num-col"><span class="metric-score {{ 'score-high' if row.precision >= 0.95 else 'score-medium' if row.precision >= 0.90 else 'score-low' }}">{{ "%.2f"|format(row.precision * 100) }}%</span></td>
+            <td class="num-col"><span class="metric-score {{ 'score-high' if row.recall >= 0.95 else 'score-medium' if row.recall >= 0.90 else 'score-low' }}">{{ "%.2f"|format(row.recall * 100) }}%</span></td>
+            <td class="num-col"><span class="score-chip {{ 'score-high' if row.f1 >= 0.95 else 'score-medium' if row.f1 >= 0.90 else 'score-low' }}">{{ "%.2f"|format(row.f1 * 100) }}%</span></td>
+            <td class="num-col">{{ row.support | int }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </article>
+  {% else %}
+  <article class="empty-state">
+    <h2>Chưa có kết quả test</h2>
+    <p>Chạy <code>python -m src.train</code> và <code>python -m src.evaluate</code> để tạo báo cáo.</p>
+  </article>
+  {% endif %}
+</section>
+{% endblock %}
